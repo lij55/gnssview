@@ -28,9 +28,11 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
+import com.google.android.gms.location.Priority;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
+import java.util.Date;
 import java.util.Locale;
 
 
@@ -71,16 +73,16 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
             switch (position) {
                 case 0:
-                    tab.setText("NMEA");
+                    tab.setText(R.string.tab_label_nmea);
                     break;
                 case 1:
-                    tab.setText("Satellites");
+                    tab.setText(R.string.tab_label_satellites);
                     break;
                 case 2:
-                    tab.setText("Location");
+                    tab.setText(R.string.tab_label_location);
                     break;
                 case 3:
-                    tab.setText("Measurements");
+                    tab.setText(R.string.tab_label_measurements);
                     break;
             }
         }).attach();
@@ -206,9 +208,7 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-            LocationRequest locationRequest = LocationRequest.create();
-            locationRequest.setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY);
-            locationRequest.setInterval(100);
+            LocationRequest locationRequest = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 100).build();
             fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper());
         } else {
             // 注意：我们不需要再次调用 requestLocationUpdates，因为它已经被主开关调用了
@@ -286,10 +286,7 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
 
         locationCallback = new LocationCallback() {
             @Override
-            public void onLocationResult(LocationResult locationResult) {
-                if (locationResult == null) {
-                    return;
-                }
+            public void onLocationResult(@NonNull LocationResult locationResult) {
                 for (Location location : locationResult.getLocations()) {
                     if (viewPagerAdapter.getLocationFragment() != null) {
                         String formattedLocation = formatLocation(location);
@@ -303,7 +300,7 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             measurementsCallback = new GnssMeasurementsEvent.Callback() {
                 @Override
-                public void onGnssMeasurementsReceived(GnssMeasurementsEvent eventArgs) {
+                public void onGnssMeasurementsReceived(@NonNull GnssMeasurementsEvent eventArgs) {
                     super.onGnssMeasurementsReceived(eventArgs);
                     Log.d(TAG, "onGnssMeasurementsReceived triggered. Measurement count: " + eventArgs.getMeasurements().size());
                     if (viewPagerAdapter.getMeasurementsFragment() != null) {
@@ -317,9 +314,9 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
     }
 
     @Override
-    public Location getLastKnownLocation() {
+    public void getLastKnownLocation() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            return null;
+            return;
         }
         if (isGmsAvailable()) {
             fusedLocationClient.getLastLocation()
@@ -337,51 +334,6 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
             String formattedLocation = formatLocation(gpsLocation);
             viewPagerAdapter.getLocationFragment().updateLocationData(formattedLocation, "gps");
         }
-        return null;
-    }
-
-    private void startLocationUpdates() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            Log.w(TAG, "startLocationUpdates called without permission.");
-            return;
-        }
-        try {
-            Log.i(TAG, "Registering all listeners...");
-            // 注册所有监听器
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, locationListener);
-            locationManager.addNmeaListener(nmeaListener, null);
-            locationManager.registerGnssStatusCallback(gnssStatusCallback, null);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                locationManager.registerGnssMeasurementsCallback(measurementsCallback, null);
-            }
-            Log.i(TAG, "All listeners registered successfully.");
-        } catch (Exception e) {
-            Log.e(TAG, "Error registering listeners", e);
-        }
-    }
-
-    private void stopLocationUpdates() {
-        if (locationManager != null) {
-            Log.i(TAG, "Unregistering all listeners...");
-            // 注销所有监听器
-            locationManager.removeUpdates(locationListener);
-            locationManager.removeNmeaListener(nmeaListener);
-            locationManager.unregisterGnssStatusCallback(gnssStatusCallback);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && measurementsCallback != null) {
-                locationManager.unregisterGnssMeasurementsCallback(measurementsCallback);
-            }
-            Log.i(TAG, "All listeners unregistered.");
-        }
-    }
-
-
-
-    private void checkPermissionAndStartUpdates() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST_CODE);
-        } else {
-            startLocationUpdates();
-        }
     }
 
     @Override
@@ -390,7 +342,7 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 Log.i(TAG, "Permission GRANTED.");
-                startLocationUpdates();
+                startMasterLocationUpdates();
             } else {
                 Log.w(TAG, "Permission DENIED.");
                 Toast.makeText(this, "Permission denied. Cannot get location data.", Toast.LENGTH_LONG).show();
@@ -423,13 +375,13 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
                 location.getSpeed(),
                 location.getBearing(),
                 provider,
-                new java.util.Date(location.getTime()).toString()
+                new Date(location.getTime())
         );
     }
 
     private String formatGnssMeasurements(GnssMeasurementsEvent event) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Clock Info:\n").append(event.getClock().toString()).append("\n\n");
+        sb.append("Clock Info:\n").append(event.getClock()).append("\n\n");
         sb.append("Measurements:\n");
         sb.append(String.format("%-4s|%-12s|%-10s|%-8s|%s\n", "SVID", "CONSTELL", "STATE", "C/N0", "ADR_STATE"));
         sb.append("--------------------------------------------------\n");

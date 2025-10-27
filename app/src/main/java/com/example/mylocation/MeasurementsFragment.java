@@ -29,7 +29,7 @@ public class MeasurementsFragment extends Fragment {
         if (context instanceof LocationUpdateController) {
             controller = (LocationUpdateController) context;
         } else {
-            throw new RuntimeException(context.toString() + " must implement LocationUpdateController");
+            throw new RuntimeException(context + " must implement LocationUpdateController");
         }
     }
 
@@ -40,6 +40,8 @@ public class MeasurementsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_measurements, container, false);
         measurementsTextView = view.findViewById(R.id.measurements_text_view);
         toggleButton = view.findViewById(R.id.button_toggle);
+
+        measurementsTextView.setTextIsSelectable(true);
 
         toggleButton.setOnClickListener(v -> {
             if (isReceivingData) {
@@ -52,7 +54,7 @@ public class MeasurementsFragment extends Fragment {
         // 恢复UI状态
         updateButtonState();
         if(!isReceivingData){
-            measurementsTextView.setText("Press 'Start' to receive GNSS measurements.");
+            measurementsTextView.setText(R.string.measurements_fragment_initial_text);
         }
         return view;
     }
@@ -61,7 +63,7 @@ public class MeasurementsFragment extends Fragment {
         Log.d(TAG, "Starting data capture...");
         isReceivingData = true;
         updateButtonState();
-        measurementsTextView.setText("Waiting for GNSS measurements...");
+        measurementsTextView.setText(R.string.measurements_fragment_waiting_text);
         if (controller != null) {
             controller.startMeasurementsUpdates();
         }
@@ -86,18 +88,9 @@ public class MeasurementsFragment extends Fragment {
         }
     }
 
-    @Override
-    public void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
-        if (isReceivingData) {
-            stopDataCapture();
-        }
-    }
-
     private void updateButtonState() {
         if (toggleButton != null) {
-            toggleButton.setText(isReceivingData ? "Stop" : "Start");
+            toggleButton.setText(isReceivingData ? R.string.stop : R.string.start);
             toggleButton.setActivated(isReceivingData);
         }
     }

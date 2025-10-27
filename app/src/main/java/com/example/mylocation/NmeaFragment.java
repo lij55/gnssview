@@ -1,17 +1,12 @@
 package com.example.mylocation; // 确保这是您的包名
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.Layout;
 import android.text.TextWatcher;
 import android.util.Log;
-import android.view.ContextMenu;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -34,9 +29,6 @@ public class NmeaFragment extends Fragment {
     private static final String TAG = "NmeaFragment";
     private static final int MAX_LINES = 200;
 
-    private static final int MENU_ITEM_COPY = 1;
-    private static final int MENU_ITEM_SHARE = 2;
-
     private TextView nmeaTextView;
     private Button toggleButton;
     private ScrollView scrollView;
@@ -57,7 +49,7 @@ public class NmeaFragment extends Fragment {
         if (context instanceof LocationUpdateController) {
             controller = (LocationUpdateController) context;
         } else {
-            throw new RuntimeException(context.toString() + " must implement LocationUpdateController");
+            throw new RuntimeException(context + " must implement LocationUpdateController");
         }
     }
 
@@ -72,7 +64,7 @@ public class NmeaFragment extends Fragment {
         filterEditText = view.findViewById(R.id.filter_edit_text);
         presetFilterSpinner = view.findViewById(R.id.preset_filter_spinner);
 
-        registerForContextMenu(nmeaTextView);
+        nmeaTextView.setTextIsSelectable(true);
 
         toggleButton.setOnClickListener(v -> {
             if (isReceivingData) {
@@ -106,43 +98,8 @@ public class NmeaFragment extends Fragment {
         return view;
     }
 
-    @Override
-    public void onCreateContextMenu(@NonNull ContextMenu menu, @NonNull View v, @Nullable ContextMenu.ContextMenuInfo menuInfo) {
-        super.onCreateContextMenu(menu, v, menuInfo);
-        if (v.getId() == R.id.nmea_text_view) {
-            menu.add(0, MENU_ITEM_COPY, 0, "Copy");
-            menu.add(0, MENU_ITEM_SHARE, 0, "Share");
-        }
-    }
-
-    @Override
-    public boolean onContextItemSelected(@NonNull MenuItem item) {
-        switch (item.getItemId()) {
-            case MENU_ITEM_COPY:
-                copyNmeaDataToClipboard();
-                return true;
-            case MENU_ITEM_SHARE:
-                shareNmeaData();
-                return true;
-            default:
-                return super.onContextItemSelected(item);
-        }
-    }
-
-    private void copyNmeaDataToClipboard() {
-        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = ClipData.newPlainText("NMEA Data", nmeaTextView.getText().toString());
-        clipboard.setPrimaryClip(clip);
-    }
-
-    private void shareNmeaData() {
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, nmeaTextView.getText().toString());
-        startActivity(Intent.createChooser(shareIntent, "Share NMEA Data"));
-    }
-
     private void setupPresetSpinner() {
+        if (getContext() == null) return;
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(),
                 R.array.preset_filters,
                 android.R.layout.simple_spinner_item);
@@ -189,7 +146,9 @@ public class NmeaFragment extends Fragment {
                         text.delete(0, lineEnd);
                     }
                 }
-                scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+                if (!filterEditText.hasFocus()) {
+                    scrollView.post(() -> scrollView.smoothScrollTo(0, nmeaTextView.getBottom()));
+                }
             });
         }
     }
@@ -204,7 +163,9 @@ public class NmeaFragment extends Fragment {
             }
         }
         nmeaTextView.setText(filteredNmeaData.toString());
-        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+        if (!filterEditText.hasFocus()) {
+            scrollView.post(() -> scrollView.smoothScrollTo(0, nmeaTextView.getBottom()));
+        }
     }
 
     private boolean matchesFilter(String message) {
@@ -244,15 +205,6 @@ public class NmeaFragment extends Fragment {
         updateButtonState();
         if (controller != null) {
             controller.stopNmeaUpdates();
-        }
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
-        if (isReceivingData) {
-            stopDataCapture();
         }
     }
 

@@ -1,7 +1,5 @@
 package com.example.mylocation;
 
-import android.location.Location;
-
 public interface LocationUpdateController {
     void startNmeaUpdates();
     void stopNmeaUpdates();
@@ -11,5 +9,5 @@ public interface LocationUpdateController {
     void stopLocationUpdatesListener();
     void startMeasurementsUpdates();
     void stopMeasurementsUpdates();
-    Location getLastKnownLocation();
+    void getLastKnownLocation();
 }

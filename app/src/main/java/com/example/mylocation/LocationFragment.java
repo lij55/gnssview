@@ -1,7 +1,6 @@
 package com.example.mylocation;
 
 import android.content.Context;
-import android.location.Location;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -12,9 +11,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-
-import java.nio.file.attribute.UserDefinedFileAttributeView;
-import java.util.Locale;
 
 public class LocationFragment extends Fragment {
 
@@ -33,7 +29,7 @@ public class LocationFragment extends Fragment {
         if (context instanceof LocationUpdateController) {
             controller = (LocationUpdateController) context;
         } else {
-            throw new RuntimeException(context.toString() + " must implement LocationUpdateController");
+            throw new RuntimeException(context + " must implement LocationUpdateController");
         }
     }
 
@@ -46,6 +42,9 @@ public class LocationFragment extends Fragment {
         fusedLocationTextView = view.findViewById(R.id.fused_location_text_view);
         toggleButton = view.findViewById(R.id.button_toggle);
 
+        gpsLocationTextView.setTextIsSelectable(true);
+        fusedLocationTextView.setTextIsSelectable(true);
+
         toggleButton.setOnClickListener(v -> {
             if (isReceivingData) {
                 stopDataCapture();
@@ -57,18 +56,19 @@ public class LocationFragment extends Fragment {
         // 恢复UI状态
         updateButtonState();
         if(!isReceivingData){
-            gpsLocationTextView.setText("Press 'Start' to receive GPS location updates.");
-            fusedLocationTextView.setText("Press 'Start' to receive Fused location updates.");
+            gpsLocationTextView.setText(R.string.press_start_to_receive_gps_location_updates);
+            fusedLocationTextView.setText(R.string.press_start_to_receive_fused_location_updates);
         }
         return view;
     }
+
     private void startDataCapture() {
         Log.d(TAG, "Starting data capture...");
         isReceivingData = true;
         updateButtonState();
         if (controller != null) {
-            gpsLocationTextView.setText("Waiting for GPS location updates...");
-            fusedLocationTextView.setText("Waiting for Fused location updates...");
+            gpsLocationTextView.setText(R.string.waiting_for_gps_location_updates);
+            fusedLocationTextView.setText(R.string.waiting_for_fused_location_updates);
             controller.getLastKnownLocation();
             controller.startLocationUpdatesListener();
         }
@@ -97,18 +97,9 @@ public class LocationFragment extends Fragment {
         }
     }
 
-    @Override
-    public void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause");
-        if (isReceivingData) {
-            stopDataCapture();
-        }
-    }
-
     private void updateButtonState() {
         if (toggleButton != null) {
-            toggleButton.setText(isReceivingData ? "Stop" : "Start");
+            toggleButton.setText(isReceivingData ? R.string.stop : R.string.start);
             toggleButton.setActivated(isReceivingData);
         }
     }
@@ -118,29 +109,5 @@ public class LocationFragment extends Fragment {
         super.onDetach();
         Log.d(TAG, "onDetach");
         controller = null;
-    }
-
-    private String formatLocation(Location location) {
-        if (location == null) {
-            return "No location available.";
-        }
-        return String.format(Locale.US,
-                "Latitude: %.6f\n" +
-                        "Longitude: %.6f\n" +
-                        "Altitude: %.2f m\n" +
-                        "Accuracy: %.2f m\n" +
-                        "Speed: %.2f m/s\n" +
-                        "Bearing: %.2f degrees\n" +
-                        "Provider: %s\n" +
-                        "Time: %s",
-                location.getLatitude(),
-                location.getLongitude(),
-                location.getAltitude(),
-                location.getAccuracy(),
-                location.getSpeed(),
-                location.getBearing(),
-                location.getProvider(),
-                new java.util.Date(location.getTime()).toString()
-        );
     }
 }

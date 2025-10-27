@@ -6,9 +6,28 @@
     <string name="filter">Filter</string>
     <string name="waiting_for_nmea_messages">Waiting for NMEA messages...</string>
     <string-array name="preset_filters">
-        <item>GPGGA</item>
         <item>*GGA</item>
+        <item>*RMC</item>
+        <item>*GSV</item>
+        <item>*GSA</item>
+        <item>GP*</item>
         <item>BD*</item>
+        <item>GN*</item>
         <item>*</item>
     </string-array>
+    <string name="measurements_fragment_initial_text">Press Start to receive GNSS measurements.</string>
+    <string name="measurements_fragment_waiting_text">Waiting for GNSS measurements...</string>
+    <string name="press_start_to_receive_gps_location_updates">Press Start to receive GPS location updates.</string>
+    <string name="press_start_to_receive_fused_location_updates">Press Start to receive Fused location updates.</string>
+    <string name="waiting_for_gps_location_updates">Waiting for GPS location updates...</string>
+    <string name="waiting_for_fused_location_updates">Waiting for Fused location updates...</string>
+    <string name="press_start_to_receive_satellite_data">Press Start to receive satellite data.</string>
+    <string name="waiting_for_satellite_data">Waiting for satellite data...</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="tab_label_nmea">NMEA</string>
+    <string name="tab_label_satellites">Satellites</string>
+    <string name="tab_label_location">Location</string>
+    <string name="tab_label_measurements">Measurements</string>
+    <string name="share_nmea_data">Share NMEA Data</string>
 </resources>
