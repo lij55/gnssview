@@ -101,15 +101,7 @@ public class MeasurementsFragment extends Fragment {
             toggleButton.setActivated(isReceivingData);
         }
     }
-    public void clearContent() {
-        if (isAdded() && getActivity() != null) {
-            getActivity().runOnUiThread(() -> {
-                if (measurementsTextView != null) {
-                    measurementsTextView.setText("Press 'Start' to receive GNSS measurements.");
-                }
-            });
-        }
-    }
+
     @Override
     public void onDetach() {
         super.onDetach();

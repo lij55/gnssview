@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">My Location</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="nmea_filter_hint">e.g., GPGGA, BD*, *</string>
+    <string name="filter">Filter</string>
+    <string name="waiting_for_nmea_messages">Waiting for NMEA messages...</string>
+    <string-array name="preset_filters">
+        <item>GPGGA</item>
+        <item>*GGA</item>
+        <item>BD*</item>
+        <item>*</item>
+    </string-array>
 </resources>

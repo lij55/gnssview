@@ -1,34 +1,54 @@
 package com.example.mylocation; // 确保这是您的包名
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
-import android.text.Editable; // 导入 Editable
-import android.text.Layout; // 导入 Layout
+import android.text.Editable;
+import android.text.Layout;
+import android.text.TextWatcher;
 import android.util.Log;
+import android.view.ContextMenu;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 
 public class NmeaFragment extends Fragment {
 
     private static final String TAG = "NmeaFragment";
     private static final int MAX_LINES = 200;
 
+    private static final int MENU_ITEM_COPY = 1;
+    private static final int MENU_ITEM_SHARE = 2;
+
     private TextView nmeaTextView;
     private Button toggleButton;
     private ScrollView scrollView;
+    private EditText filterEditText;
+    private Spinner presetFilterSpinner;
 
     private boolean isReceivingData = false;
+    private boolean isDisplayingInitialMessage = false;
     private LocationUpdateController controller;
 
-    // 我们不再需要 StringBuilder 了
-    // private StringBuilder nmeaDataBuilder = new StringBuilder();
+    private final List<String> allNmeaMessages = new ArrayList<>();
+    private String currentFilter = "*";
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -49,6 +69,10 @@ public class NmeaFragment extends Fragment {
         nmeaTextView = view.findViewById(R.id.nmea_text_view);
         toggleButton = view.findViewById(R.id.button_toggle);
         scrollView = view.findViewById(R.id.scroll_view_nmea);
+        filterEditText = view.findViewById(R.id.filter_edit_text);
+        presetFilterSpinner = view.findViewById(R.id.preset_filter_spinner);
+
+        registerForContextMenu(nmeaTextView);
 
         toggleButton.setOnClickListener(v -> {
             if (isReceivingData) {
@@ -58,55 +82,157 @@ public class NmeaFragment extends Fragment {
             }
         });
 
+        filterEditText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String newFilter = s.toString();
+                if (newFilter.isEmpty()) {
+                    currentFilter = "*";
+                } else {
+                    currentFilter = newFilter;
+                }
+                applyFilter();
+            }
+        });
+
+        setupPresetSpinner();
         updateButtonState();
         return view;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        // 如果有已缓存的数据（例如屏幕旋转），可以保留，但我们现在逻辑是清空
+    public void onCreateContextMenu(@NonNull ContextMenu menu, @NonNull View v, @Nullable ContextMenu.ContextMenuInfo menuInfo) {
+        super.onCreateContextMenu(menu, v, menuInfo);
+        if (v.getId() == R.id.nmea_text_view) {
+            menu.add(0, MENU_ITEM_COPY, 0, "Copy");
+            menu.add(0, MENU_ITEM_SHARE, 0, "Share");
+        }
     }
 
+    @Override
+    public boolean onContextItemSelected(@NonNull MenuItem item) {
+        switch (item.getItemId()) {
+            case MENU_ITEM_COPY:
+                copyNmeaDataToClipboard();
+                return true;
+            case MENU_ITEM_SHARE:
+                shareNmeaData();
+                return true;
+            default:
+                return super.onContextItemSelected(item);
+        }
+    }
 
-    /**
-     * [核心优化] 由 MainActivity 调用，用于向此 Fragment 推送新的 NMEA 消息。
-     * @param message 原始 NMEA 字符串。
-     */
+    private void copyNmeaDataToClipboard() {
+        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = ClipData.newPlainText("NMEA Data", nmeaTextView.getText().toString());
+        clipboard.setPrimaryClip(clip);
+    }
+
+    private void shareNmeaData() {
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("text/plain");
+        shareIntent.putExtra(Intent.EXTRA_TEXT, nmeaTextView.getText().toString());
+        startActivity(Intent.createChooser(shareIntent, "Share NMEA Data"));
+    }
+
+    private void setupPresetSpinner() {
+        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(),
+                R.array.preset_filters,
+                android.R.layout.simple_spinner_item);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        presetFilterSpinner.setAdapter(adapter);
+
+        presetFilterSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedFilter = parent.getItemAtPosition(position).toString();
+                filterEditText.setText(selectedFilter);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+
+            }
+        });
+    }
+
     public void appendNmeaData(String message) {
         if (!isReceivingData || !isAdded() || getActivity() == null) {
             return;
         }
 
-        // 我们将所有UI操作都放在一个 runOnUiThread 块中，以确保线程安全
-        getActivity().runOnUiThread(() -> {
-            // 1. 直接向TextView追加新消息，非常高效
-            nmeaTextView.append(message + "\n");
+        allNmeaMessages.add(message);
+        if (allNmeaMessages.size() > MAX_LINES) {
+            allNmeaMessages.remove(0);
+        }
 
-            // 2. 检查并移除超出限制的旧行
-            Layout layout = nmeaTextView.getLayout();
-            if (layout != null) {
-                int lineCount = layout.getLineCount();
-                if (lineCount > MAX_LINES) {
-                    // 计算要删除的字符数（即第一行的内容）
-                    int lineEnd = layout.getLineEnd(0);
-                    Editable text = (Editable) nmeaTextView.getText();
-                    text.delete(0, lineEnd);
+        if (matchesFilter(message)) {
+            getActivity().runOnUiThread(() -> {
+                if (isDisplayingInitialMessage) {
+                    nmeaTextView.setText("");
+                    isDisplayingInitialMessage = false;
                 }
-            }
-
-            // 3. 滚动到底部
-            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
-        });
+                nmeaTextView.append(message + "\n");
+                Layout layout = nmeaTextView.getLayout();
+                if (layout != null) {
+                    int lineCount = layout.getLineCount();
+                    if (lineCount > MAX_LINES) {
+                        int lineEnd = layout.getLineEnd(0);
+                        Editable text = (Editable) nmeaTextView.getText();
+                        text.delete(0, lineEnd);
+                    }
+                }
+                scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+            });
+        }
     }
 
+    private void applyFilter() {
+        nmeaTextView.setText("");
+        isDisplayingInitialMessage = false;
+        StringBuilder filteredNmeaData = new StringBuilder();
+        for (String message : allNmeaMessages) {
+            if (matchesFilter(message)) {
+                filteredNmeaData.append(message).append("\n");
+            }
+        }
+        nmeaTextView.setText(filteredNmeaData.toString());
+        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private boolean matchesFilter(String message) {
+        if (currentFilter == null || currentFilter.isEmpty() || currentFilter.equals("*")) {
+            return true;
+        }
+        String[] parts = message.split(",");
+        if (parts.length > 0) {
+            String messageType = parts[0].substring(1);
+            
+            String filterToUse = currentFilter;
+            if (!currentFilter.contains("*")) {
+                filterToUse = "*" + currentFilter + "*";
+            }
+
+            String regex = filterToUse.replace("*", ".*");
+            return Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(messageType).matches();
+        }
+        return false;
+    }
 
     private void startDataCapture() {
         Log.d(TAG, "Starting data capture...");
         isReceivingData = true;
         updateButtonState();
-        // 清空旧数据
-        nmeaTextView.setText("Starting to receive NMEA data...\n");
+        allNmeaMessages.clear();
+        nmeaTextView.setText(getString(R.string.waiting_for_nmea_messages));
+        isDisplayingInitialMessage = true;
         if (controller != null) {
             controller.startNmeaUpdates();
         }
@@ -118,15 +244,6 @@ public class NmeaFragment extends Fragment {
         updateButtonState();
         if (controller != null) {
             controller.stopNmeaUpdates();
-        }
-    }
-    public void clearContent() {
-        if (isAdded() && getActivity() != null) {
-            getActivity().runOnUiThread(() -> {
-                if (nmeaTextView != null) {
-                    nmeaTextView.setText("Press 'Start' to receive NMEA data.");
-                }
-            });
         }
     }
 
@@ -141,7 +258,7 @@ public class NmeaFragment extends Fragment {
 
     private void updateButtonState() {
         if (toggleButton != null) {
-            toggleButton.setText(isReceivingData ? "Stop" : "Start");
+            toggleButton.setText(isReceivingData ? R.string.stop : R.string.start);
             toggleButton.setActivated(isReceivingData);
         }
     }

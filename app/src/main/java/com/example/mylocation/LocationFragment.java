@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import java.nio.file.attribute.UserDefinedFileAttributeView;
 import java.util.Locale;
 
 public class LocationFragment extends Fragment {
@@ -25,7 +26,6 @@ public class LocationFragment extends Fragment {
 
     private boolean isReceivingData = false;
     private LocationUpdateController controller;
-
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
@@ -62,7 +62,6 @@ public class LocationFragment extends Fragment {
         }
         return view;
     }
-
     private void startDataCapture() {
         Log.d(TAG, "Starting data capture...");
         isReceivingData = true;
@@ -119,19 +118,6 @@ public class LocationFragment extends Fragment {
         super.onDetach();
         Log.d(TAG, "onDetach");
         controller = null;
-    }
-
-    public void clearContent() {
-        if (isAdded() && getActivity() != null) {
-            getActivity().runOnUiThread(() -> {
-                if (gpsLocationTextView != null) {
-                    gpsLocationTextView.setText("Press 'Start' to receive location updates.");
-                }
-                if (fusedLocationTextView != null) {
-                    fusedLocationTextView.setText("Press 'Start' to receive location updates.");
-                }
-            });
-        }
     }
 
     private String formatLocation(Location location) {

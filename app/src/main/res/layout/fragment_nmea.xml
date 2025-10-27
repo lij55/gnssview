@@ -12,8 +12,33 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
         app:backgroundTint="@color/button_tint_selector"
-        android:text="Start"
+        android:text="@string/start"
         android:textColor="@android:color/white" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical">
+
+        <EditText
+            android:id="@+id/filter_edit_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/nmea_filter_hint"
+            android:inputType="text"
+            android:autofillHints="" />
+
+        <Spinner
+            android:id="@+id/preset_filter_spinner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"/>
+
+    </LinearLayout>
 
     <ScrollView
         android:id="@+id/scroll_view_nmea"
@@ -27,7 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:text="Waiting for NMEA messages..."
+            android:text="@string/waiting_for_nmea_messages"
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textColor="?android:attr/textColorPrimary" />
     </ScrollView>

@@ -90,8 +90,6 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
                 super.onPageSelected(position);
                 // 当页面切换时，停止上一个页面的数据捕获
                 stopUpdatesForFragment(currentPagePosition);
-                // !! 新增：清空上一个页面的内容
-                clearContentForFragment(currentPagePosition);
                 currentPagePosition = position;
             }
         });
@@ -316,55 +314,6 @@ public class MainActivity extends AppCompatActivity implements LocationUpdateCon
             };
         }
         Log.d(TAG, "Listeners initialized.");
-    }
-
-    // !! 新增：一个根据位置清空 Fragment 内容的辅助方法
-    public void clearContentForFragment(int position) {
-        switch (position) {
-            case 0:
-                viewPagerAdapter.getNmeaFragment().clearContent();
-                break;
-            case 1:
-                viewPagerAdapter.getSatelliteFragment().clearContent();
-                break;
-            case 2:
-                viewPagerAdapter.getLocationFragment().clearContent();
-                break;
-            case 3:
-                viewPagerAdapter.getMeasurementsFragment().clearContent();
-                break;
-        }
-    }
-
-    // --- 实现 LocationUpdateController 接口的新方法 ---
-    // 这些方法只是一个桥梁，实际的清空逻辑在 Fragment 中
-
-    @Override
-    public void clearNmeaContent() {
-        if (viewPagerAdapter.getNmeaFragment() != null) {
-            viewPagerAdapter.getNmeaFragment().clearContent();
-        }
-    }
-
-    @Override
-    public void clearStatusContent() {
-        if (viewPagerAdapter.getSatelliteFragment() != null) {
-            viewPagerAdapter.getSatelliteFragment().clearContent();
-        }
-    }
-
-    @Override
-    public void clearLocationContent() {
-        if (viewPagerAdapter.getLocationFragment() != null) {
-            viewPagerAdapter.getLocationFragment().clearContent();
-        }
-    }
-
-    @Override
-    public void clearMeasurementsContent() {
-        if (viewPagerAdapter.getMeasurementsFragment() != null) {
-            viewPagerAdapter.getMeasurementsFragment().clearContent();
-        }
     }
 
     @Override

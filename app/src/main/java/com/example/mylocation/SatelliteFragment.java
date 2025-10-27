@@ -107,13 +107,4 @@ public class SatelliteFragment extends Fragment {
         Log.d(TAG, "onDetach");
         controller = null;
     }
-    public void clearContent() {
-        if (isAdded() && getActivity() != null) {
-            getActivity().runOnUiThread(() -> {
-                if (satelliteTextView != null) {
-                    satelliteTextView.setText("Press 'Start' to receive satellite data.");
-                }
-            });
-        }
-    }
 }

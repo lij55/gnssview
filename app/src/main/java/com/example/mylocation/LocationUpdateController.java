@@ -11,9 +11,5 @@ public interface LocationUpdateController {
     void stopLocationUpdatesListener();
     void startMeasurementsUpdates();
     void stopMeasurementsUpdates();
-    void clearNmeaContent();
-    void clearStatusContent();
-    void clearLocationContent();
-    void clearMeasurementsContent();
     Location getLastKnownLocation();
 }
